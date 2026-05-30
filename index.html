@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小児腎長径基準値計算ツール</title>
+  <meta name="description" content="Fujita et al. 2022に基づく日本人小児の腎臓超音波基準値計算ツール">
+  <style>
+    :root {
+      --bg: #f5f4f0;
+      --surface: #ffffff;
+      --surface2: #f0efe9;
+      --border: #e2e0d8;
+      --border2: #d0cec4;
+      --text: #1a1916;
+      --text2: #6b6860;
+      --text3: #9c9a94;
+      --accent: #1e6b4a;
+      --accent-light: #e8f4ee;
+      --accent-border: #a8d4bc;
+      --warn: #92580a;
+      --warn-light: #fef3e2;
+      --warn-border: #f0c070;
+      --danger: #8b1f1f;
+      --danger-light: #fce8e8;
+      --danger-border: #e8a8a8;
+      --blue: #1a4e7a;
+      --blue-light: #e8f0f8;
+      --blue-border: #a8c4e0;
+      --radius: 10px;
+      --radius-lg: 14px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141412;
+        --surface: #1e1d1a;
+        --surface2: #252420;
+        --border: #2e2d28;
+        --border2: #3a3932;
+        --text: #f0ede8;
+        --text2: #9c9a90;
+        --text3: #6b6860;
+        --accent: #4aaa78;
+        --accent-light: #0e2e1e;
+        --accent-border: #1e5038;
+        --warn: #d4943a;
+        --warn-light: #2a1e08;
+        --warn-border: #6a4810;
+        --danger: #d46060;
+        --danger-light: #2a0e0e;
+        --danger-border: #5a2020;
+        --blue: #6aacdc;
+        --blue-light: #0e1e2e;
+        --blue-border: #1e3e5a;
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 0;
+    }
+
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .app-header .logo {
+      width: 36px; height: 36px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .app-header .logo svg { width: 20px; height: 20px; fill: #fff; }
+    .app-header .title-block h1 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+    .app-header .title-block p { font-size: 11px; color: var(--text3); margin-top: 1px; }
+
+    .main {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 600px) {
+      .main { grid-template-columns: 1fr; padding: 16px 12px 60px; }
+    }
+    .full { grid-column: 1 / -1; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text3);
+      margin-bottom: 14px;
+    }
+
+    .slider-row { margin-bottom: 18px; }
+    .slider-row label {
+      display: flex; justify-content: space-between; align-items: baseline;
+      font-size: 13px; color: var(--text2); margin-bottom: 8px;
+    }
+    .slider-row label .current {
+      font-size: 22px; font-weight: 700; color: var(--text); line-height: 1;
+    }
+    .slider-row label .unit { font-size: 13px; color: var(--text3); margin-left: 2px; }
+    input[type=range] {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 6px;
+      background: var(--border2); border-radius: 3px; outline: none; cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 22px; height: 22px;
+      background: var(--accent); border-radius: 50%;
+      border: 3px solid var(--surface);
+      box-shadow: 0 0 0 1px var(--accent), var(--shadow);
+      cursor: pointer; transition: transform 0.15s;
+    }
+    input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+    input[type=range]::-moz-range-thumb {
+      width: 20px; height: 20px;
+      background: var(--accent); border-radius: 50%;
+      border: 3px solid var(--surface); cursor: pointer;
+    }
+    .slider-ticks {
+      display: flex; justify-content: space-between;
+      font-size: 10px; color: var(--text3); margin-top: 5px; padding: 0 2px;
+    }
+
+    .measured-row { margin-top: 4px; }
+    .measured-row label { font-size: 13px; color: var(--text2); display: block; margin-bottom: 6px; }
+    .measured-input-wrap { display: flex; align-items: center; gap: 8px; }
+    .measured-input-wrap input[type=number] {
+      width: 110px; padding: 10px 12px;
+      font-size: 18px; font-weight: 600;
+      border: 1.5px solid var(--border2);
+      border-radius: var(--radius);
+      background: var(--surface2); color: var(--text);
+      outline: none; transition: border-color 0.2s;
+      font-family: inherit;
+    }
+    .measured-input-wrap input[type=number]:focus { border-color: var(--accent); }
+    .measured-input-wrap .unit-label { font-size: 14px; color: var(--text3); }
+    .optional-badge {
+      font-size: 10px; background: var(--surface2); color: var(--text3);
+      border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; margin-left: 6px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .metric {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    .metric .mlabel { font-size: 11px; color: var(--text3); margin-bottom: 4px; line-height: 1.3; }
+    .metric .mval { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+    .metric .msub { font-size: 10px; color: var(--text3); margin-top: 4px; }
+    .metric.accent { background: var(--accent-light); border-color: var(--accent-border); }
+    .metric.accent .mval { color: var(--accent); }
+
+    .gauge-section { margin-top: 6px; }
+    .gauge-labels-top {
+      display: flex; justify-content: space-between;
+      font-size: 10px; color: var(--text3); margin-bottom: 5px;
+    }
+    .gauge-bar {
+      position: relative; height: 12px; border-radius: 6px; overflow: visible;
+      background: linear-gradient(to right,
+        #c0392b 0%, #e67e22 15%, #2ecc71 30%, #2ecc71 70%, #e67e22 85%, #c0392b 100%
+      );
+    }
+    .gauge-marker {
+      position: absolute; top: -5px; bottom: -5px;
+      width: 4px; background: var(--text);
+      border-radius: 2px; transform: translateX(-50%);
+      transition: left 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+    }
+    .gauge-labels-bottom {
+      display: flex; justify-content: space-between;
+      font-size: 10px; color: var(--text3); margin-top: 8px;
+    }
+    .sd-score-display {
+      text-align: center; margin-top: 10px;
+      font-size: 13px; color: var(--text2);
+    }
+    .sd-score-display strong { font-size: 18px; font-weight: 700; color: var(--text); }
+
+    .verdict {
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      border: 1px solid;
+      display: flex; gap: 12px; align-items: flex-start;
+    }
+    .verdict.normal { background: var(--accent-light); border-color: var(--accent-border); }
+    .verdict.warn { background: var(--warn-light); border-color: var(--warn-border); }
+    .verdict.danger { background: var(--danger-light); border-color: var(--danger-border); }
+    .verdict.high { background: var(--warn-light); border-color: var(--warn-border); }
+    .verdict.none { background: var(--surface2); border-color: var(--border); }
+    .verdict-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+    .verdict-text .vtitle {
+      font-size: 14px; font-weight: 600; margin-bottom: 4px; line-height: 1.3;
+    }
+    .verdict.normal .vtitle { color: var(--accent); }
+    .verdict.warn .vtitle, .verdict.high .vtitle { color: var(--warn); }
+    .verdict.danger .vtitle { color: var(--danger); }
+    .verdict.none .vtitle { color: var(--text2); }
+    .verdict-text .vbody { font-size: 12px; color: var(--text2); line-height: 1.6; }
+
+    .formula-box {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px 14px;
+      font-size: 12px; color: var(--text2); line-height: 1.8;
+    }
+    .formula-box .f { font-family: 'Courier New', monospace; font-size: 12px; color: var(--text); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    thead th {
+      text-align: left; padding: 7px 10px;
+      border-bottom: 1px solid var(--border2);
+      font-size: 11px; font-weight: 600;
+      color: var(--text3); letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    tbody td { padding: 6px 10px; border-bottom: 1px solid var(--border); }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr.hl { background: var(--blue-light); }
+    tbody tr.hl td { color: var(--blue); font-weight: 600; }
+    tbody tr:hover:not(.hl) { background: var(--surface2); }
+
+    .footnote {
+      grid-column: 1/-1;
+      font-size: 11px; color: var(--text3); line-height: 1.7;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .footnote strong { color: var(--text2); font-weight: 600; }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type=number] { -moz-appearance: textfield; }
+  </style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="logo">
+    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 2C8.5 2 6 5 6 8c0 2.5 1 5 2 7.5S9.5 20 10 21c.3.7.7 1 1 1h2c.3 0 .7-.3 1-1 .5-1 1.5-3 2.5-5.5S18 10.5 18 8c0-3-2.5-6-6-6z"/>
+    </svg>
+  </div>
+  <div class="title-block">
+    <h1>小児腎長径基準値計算ツール</h1>
+    <p>Fujita et al. Clinical and Experimental Nephrology 2022;26:808–818</p>
+  </div>
+</header>
+
+<main class="main">
+
+  <div class="card full">
+    <div class="card-title">入力</div>
+    <div class="slider-row">
+      <label>
+        <span>身長</span>
+        <span><span class="current" id="heightDisp">110</span><span class="unit"> cm</span></span>
+      </label>
+      <input type="range" id="heightSlider" min="50" max="185" value="110" step="1" oninput="update()">
+      <div class="slider-ticks">
+        <span>50</span><span>70</span><span>90</span><span>110</span><span>130</span>
+        <span>150</span><span>170</span><span>185cm</span>
+      </div>
+    </div>
+    <div class="measured-row">
+      <label>実測腎長径<span class="optional-badge">任意</span></label>
+      <div class="measured-input-wrap">
+        <input type="number" id="measuredVal" placeholder="例: 7.5" step="0.1" min="1" max="16" oninput="update()">
+        <span class="unit-label">cm　← 入力するとSDスコア・判定が表示されます</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">基準値（身長別 Table 5）</div>
+    <div class="metrics-grid" id="metricsGrid"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">推算式（Fujita et al.）</div>
+    <div class="formula-box" id="formulaBox"></div>
+  </div>
+
+  <div class="card full">
+    <div class="card-title">判定</div>
+    <div class="verdict none" id="verdictBox">
+      <div class="verdict-icon">💡</div>
+      <div class="verdict-text">
+        <div class="vtitle">実測値を入力してください</div>
+        <div class="vbody">上の「実測腎長径」に超音波で計測した値を入力すると、SDスコアと判定が表示されます。</div>
+      </div>
+    </div>
+    <div id="gaugeSection" style="display:none; margin-top:14px;">
+      <div class="gauge-labels-top">
+        <span>小さい</span><span>正常範囲</span><span>大きい</span>
+      </div>
+      <div class="gauge-bar"><div class="gauge-marker" id="gaugeMarker"></div></div>
+      <div class="gauge-labels-bottom">
+        <span>−2SD</span><span>−1SD</span><span>平均</span><span>+1SD</span><span>+2SD</span>
+      </div>
+      <div class="sd-score-display">SDスコア：<strong id="sdScoreText">—</strong></div>
+    </div>
+  </div>
+
+  <div class="card full">
+    <div class="card-title">身長別　簡易基準値テーブル（Fujita et al. 2022 Table 5）</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>身長 (cm)</th><th>n</th><th>平均 (cm)</th><th>+2SD (cm)</th><th>−2SD (cm)</th><th>SD推定値</th>
+          </tr>
+        </thead>
+        <tbody id="refTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footnote">
+    <strong>出典：</strong>Fujita N et al. Clin Exp Nephrol 2022;26:808–818　n=1984例（3968腎）・日本8施設の後ろ向き多施設研究<br>
+    <strong>推算式：</strong>推定平均 = 身長(m)×5+2 cm　／　下限（−2SD相当）= 0.85×推定平均値（身長130cm以下での検証データあり）<br>
+    <strong>SD推定：</strong>論文Table 5のMean±2SDから SD＝（+2SD－−2SD）÷4 で逆算<br>
+    <strong>注意：</strong>本ツールはスクリーニング補助です。診断・治療の最終判断は必ず専門医が行ってください。
+  </div>
+
+</main>
+
+<script>
+const TABLE = [
+  { range:'50–59.9',   lo:50,  n:36,  mean:4.9,  p2:5.9,  m2:3.9 },
+  { range:'60–69.9',   lo:60,  n:62,  mean:5.4,  p2:6.5,  m2:4.3 },
+  { range:'70–79.9',   lo:70,  n:90,  mean:5.9,  p2:7.0,  m2:4.8 },
+  { range:'80–89.9',   lo:80,  n:130, mean:6.4,  p2:7.4,  m2:5.4 },
+  { range:'90–99.9',   lo:90,  n:520, mean:6.8,  p2:7.8,  m2:5.7 },
+  { range:'100–109.9', lo:100, n:288, mean:7.3,  p2:8.6,  m2:6.1 },
+  { range:'110–119.9', lo:110, n:418, mean:7.8,  p2:9.0,  m2:6.5 },
+  { range:'120–129.9', lo:120, n:426, mean:8.2,  p2:9.4,  m2:7.0 },
+  { range:'130–139.9', lo:130, n:350, mean:8.6,  p2:10.1, m2:7.2 },
+  { range:'140–149.9', lo:140, n:352, mean:9.3,  p2:10.7, m2:7.9 },
+  { range:'150–159.9', lo:150, n:474, mean:9.9,  p2:11.3, m2:8.4 },
+  { range:'160–169.9', lo:160, n:302, mean:10.2, p2:11.7, m2:8.7 },
+  { range:'170–179.9', lo:170, n:82,  mean:10.6, p2:12.0, m2:9.2 },
+  { range:'180–189.9', lo:180, n:10,  mean:11.4, p2:13.6, m2:9.2 },
+];
+
+function getRow(h) {
+  for (let r of TABLE) if (h >= r.lo && h < r.lo + 10) return r;
+  return h < 50 ? TABLE[0] : TABLE[TABLE.length - 1];
+}
+
+function update() {
+  const h = parseFloat(document.getElementById('heightSlider').value);
+  document.getElementById('heightDisp').textContent = h;
+  const row = getRow(h);
+  const sd = (row.p2 - row.m2) / 4;
+  const formulaMean = ((h / 100) * 5 + 2).toFixed(1);
+  const formulaLower = (0.85 * parseFloat(formulaMean)).toFixed(1);
+
+  document.getElementById('metricsGrid').innerHTML = `
+    <div class="metric accent">
+      <div class="mlabel">推定平均値（式）</div>
+      <div class="mval">${formulaMean}</div>
+      <div class="msub">身長(m)×5+2 cm</div>
+    </div>
+    <div class="metric">
+      <div class="mlabel">実測データ平均</div>
+      <div class="mval">${row.mean.toFixed(1)}</div>
+      <div class="msub">n=${row.n}</div>
+    </div>
+    <div class="metric">
+      <div class="mlabel">+2SD（上限）</div>
+      <div class="mval">${row.p2.toFixed(1)}</div>
+      <div class="msub">cm</div>
+    </div>
+    <div class="metric">
+      <div class="mlabel">−2SD（下限）</div>
+      <div class="mval">${row.m2.toFixed(1)}</div>
+      <div class="msub">式：${formulaLower} cm</div>
+    </div>
+  `;
+
+  document.getElementById('formulaBox').innerHTML = `
+    推定平均値：<span class="f">身長(m) × 5 + 2 = <strong>${formulaMean} cm</strong></span><br>
+    ±1SD 範囲：<span class="f">${(row.mean - sd).toFixed(1)} 〜 ${(row.mean + sd).toFixed(1)} cm</span><br>
+    ±2SD 範囲：<span class="f">${row.m2.toFixed(1)} 〜 ${row.p2.toFixed(1)} cm</span><br>
+    下限（式）：<span class="f">0.85 × ${formulaMean} = <strong>${formulaLower} cm</strong></span>
+    ${h > 130 ? '<br><span style="color:var(--warn);font-size:11px">※ 下限式は身長130cm以下での検証が主です</span>' : ''}
+  `;
+
+  const mv = parseFloat(document.getElementById('measuredVal').value);
+  const gauge = document.getElementById('gaugeSection');
+  const box = document.getElementById('verdictBox');
+
+  if (!isNaN(mv) && mv > 0) {
+    const sdScore = (mv - row.mean) / sd;
+    gauge.style.display = 'block';
+    const pct = Math.min(Math.max(((sdScore + 2) / 4) * 100, 1), 99);
+    document.getElementById('gaugeMarker').style.left = pct + '%';
+    document.getElementById('sdScoreText').textContent = sdScore.toFixed(2);
+    let cls, icon, title, body;
+    if (sdScore < -2) {
+      cls='danger'; icon='⚠️';
+      title = `基準値下限未満（SDスコア: ${sdScore.toFixed(2)}）`;
+      body = `実測値 <strong>${mv.toFixed(1)} cm</strong> は −2SD（${row.m2.toFixed(1)} cm）を下回っています。腎低形成・萎縮腎などの精査が必要です。小児腎臓専門医への紹介を検討してください。`;
+    } else if (sdScore < -1) {
+      cls='warn'; icon='△';
+      title = `やや小さめ（SDスコア: ${sdScore.toFixed(2)}）`;
+      body = `実測値 <strong>${mv.toFixed(1)} cm</strong> は −1SD〜−2SDの範囲です。経過観察を行い、必要に応じて小児腎臓専門医へのご相談をご検討ください。`;
+    } else if (sdScore <= 2) {
+      cls='normal'; icon='✓';
+      title = `正常範囲内（SDスコア: ${sdScore.toFixed(2)}）`;
+      body = `実測値 <strong>${mv.toFixed(1)} cm</strong> は平均 ${row.mean.toFixed(1)} cm（±2SD: ${row.m2.toFixed(1)}〜${row.p2.toFixed(1)} cm）の範囲内です。`;
+    } else {
+      cls='high'; icon='↑';
+      title = `基準値上限超過（SDスコア: ${sdScore.toFixed(2)}）`;
+      body = `実測値 <strong>${mv.toFixed(1)} cm</strong> は +2SD（${row.p2.toFixed(1)} cm）を上回っています。水腎症・嚢胞性疾患・腫瘤性病変などを除外してください。`;
+    }
+    box.className = `verdict ${cls}`;
+    box.innerHTML = `<div class="verdict-icon">${icon}</div><div class="verdict-text"><div class="vtitle">${title}</div><div class="vbody">${body}</div></div>`;
+  } else {
+    gauge.style.display = 'none';
+    box.className = 'verdict none';
+    box.innerHTML = `<div class="verdict-icon">💡</div><div class="verdict-text"><div class="vtitle">実測値を入力してください</div><div class="vbody">上の「実測腎長径」に超音波で計測した値を入力すると、SDスコアと判定が表示されます。</div></div>`;
+  }
+
+  const tbody = document.getElementById('refTbody');
+  tbody.innerHTML = '';
+  for (const r of TABLE) {
+    const sd_ = ((r.p2 - r.m2) / 4).toFixed(2);
+    const isHL = h >= r.lo && h < r.lo + 10;
+    const tr = document.createElement('tr');
+    if (isHL) tr.className = 'hl';
+    tr.innerHTML = `<td>${r.range}</td><td>${r.n}</td><td>${r.mean.toFixed(1)}</td><td>${r.p2.toFixed(1)}</td><td>${r.m2.toFixed(1)}</td><td>${sd_}</td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+update();
+</script>
+</body>
+</html>
