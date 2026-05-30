@@ -1,0 +1,24 @@
+{
+  "name": "小児腎長径基準値計算",
+  "short_name": "腎長径計算",
+  "description": "Fujita et al. 2022に基づく日本人小児の腎臓超音波基準値計算ツール",
+  "start_url": "/kidney-calculator/",
+  "display": "standalone",
+  "background_color": "#f5f4f0",
+  "theme_color": "#1e6b4a",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
